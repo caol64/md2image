@@ -1,0 +1,82 @@
+name: Publish to PyPI
+
+# 发布方式：把版本号提交并创建 release 之后自动发布；也可以在 Actions 页面手动触发。
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    # Trusted Publishing（OIDC）只需要 id-token，其余只读
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Type check
+        run: uv run pyright
+
+      - name: Run tests
+        run: uv run pytest -q
+
+      - name: Build source distribution and wheel
+        run: uv build
+
+      - name: Verify wheel contents
+        # 字体与主题 YAML 随源码一起提交，也必须是 wheel 里的包数据。
+        run: |
+          uv run python - <<'PY'
+          import glob
+          import sys
+          import zipfile
+
+          required = [
+              "md2image/themes/notebook/theme.yaml",
+              "md2image/themes/minimalist/theme.yaml",
+              "md2image/themes/notebook-light/theme.yaml",
+              "md2image/assets/fonts/ZCOOLKuaiLe-Regular.ttf",
+              "md2image/assets/fonts/JetBrainsMono-Regular.ttf",
+              "md2image/assets/fonts/JetBrainsMono-Bold.ttf",
+          ]
+          wheel = glob.glob("dist/*.whl")[0]
+          names = set(zipfile.ZipFile(wheel).namelist())
+          missing = [entry for entry in required if entry not in names]
+          for entry in required:
+              print(("OK  " if entry not in missing else "MISSING ") + entry)
+          if missing:
+              print(f"wheel 缺少 {len(missing)} 个包数据文件", file=sys.stderr)
+              sys.exit(1)
+          print("wheel 包数据完整")
+          PY
+
+      - name: Check installed package renders
+        # 在干净环境里真正装一遍，确认 pip 用户能直接出图
+        run: |
+          set -euo pipefail
+          uv venv /tmp/install-check
+          uv pip install --python /tmp/install-check/bin/python dist/*.whl
+          /tmp/install-check/bin/md2image --list-themes
+          printf '| A | B |\n|---|---|\n| 1 | 2 |\n' > /tmp/check.md
+          /tmp/install-check/bin/md2image /tmp/check.md -o /tmp/check.png
+          test -s /tmp/check.png
+          echo "安装后可以正常渲染"
+
+      - name: Publish to PyPI
+        run: uv publish dist/*

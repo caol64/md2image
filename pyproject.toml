@@ -1,0 +1,89 @@
+[project]
+name = "markdown-to-image"
+version = "0.1.0"
+description = "把 Markdown 表格渲染成手绘笔记风格图片（纯 Python + Pillow，无浏览器）"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "caol64" }]
+keywords = [
+    "markdown",
+    "image",
+    "table",
+    "pillow",
+    "handdrawn",
+    "infographic",
+    "social-card",
+    "手写体",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Text Processing :: Markup",
+]
+dependencies = [
+    "pillow>=11",
+    "markdown-it-py>=3",
+    "pyyaml>=6",
+]
+
+[project.urls]
+Homepage = "https://github.com/caol64/md2image"
+Repository = "https://github.com/caol64/md2image"
+Issues = "https://github.com/caol64/md2image/issues"
+
+[project.scripts]
+md2image = "md2image.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "fonttools>=4",
+    "ruff>=0.6",
+    "pyright>=1.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/md2image"]
+
+# 主题 YAML 与字体是包数据，必须显式声明，否则装机后找不到
+[tool.hatch.build.targets.sdist.force-include]
+"src/md2image/themes/notebook/theme.yaml" = "src/md2image/themes/notebook/theme.yaml"
+"src/md2image/themes/minimalist/theme.yaml" = "src/md2image/themes/minimalist/theme.yaml"
+"src/md2image/themes/notebook-light/theme.yaml" = "src/md2image/themes/notebook-light/theme.yaml"
+"src/md2image/assets/fonts/ZCOOLKuaiLe-Regular.ttf" = "src/md2image/assets/fonts/ZCOOLKuaiLe-Regular.ttf"
+"src/md2image/assets/fonts/JetBrainsMono-Regular.ttf" = "src/md2image/assets/fonts/JetBrainsMono-Regular.ttf"
+"src/md2image/assets/fonts/JetBrainsMono-Bold.ttf" = "src/md2image/assets/fonts/JetBrainsMono-Bold.ttf"
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/md2image/themes/notebook/theme.yaml" = "md2image/themes/notebook/theme.yaml"
+"src/md2image/themes/minimalist/theme.yaml" = "md2image/themes/minimalist/theme.yaml"
+"src/md2image/themes/notebook-light/theme.yaml" = "md2image/themes/notebook-light/theme.yaml"
+"src/md2image/assets/fonts/ZCOOLKuaiLe-Regular.ttf" = "md2image/assets/fonts/ZCOOLKuaiLe-Regular.ttf"
+"src/md2image/assets/fonts/JetBrainsMono-Regular.ttf" = "md2image/assets/fonts/JetBrainsMono-Regular.ttf"
+"src/md2image/assets/fonts/JetBrainsMono-Bold.ttf" = "md2image/assets/fonts/JetBrainsMono-Bold.ttf"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = ["error::DeprecationWarning"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"

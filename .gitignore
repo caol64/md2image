@@ -1,0 +1,20 @@
+.DS_STORE
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+
+# uv cache pinned into the workspace (used when ~/.cache/uv is not writable)
+.uvcache/
+
+# Render output and visual-regression scratch files
+outputs/
+tests/fixtures/regression/actual/

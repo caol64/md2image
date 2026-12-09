@@ -1,0 +1,64 @@
+name: notebook
+description: 暖白纸张 + 手写字体 + 手绘分隔线的笔记风表格
+
+canvas:
+  background: "#F5F0E4"
+  width: 1400
+  height: auto
+  padding:
+    top: 80
+    right: 80
+    bottom: 80
+    left: 80
+
+typography:
+  heading:
+    font: ZCOOLKuaiLe-Regular.ttf
+    size: 56
+  body:
+    font: ZCOOLKuaiLe-Regular.ttf
+    size: 48
+  code:
+    font: JetBrainsMono-Regular.ttf
+    size: 44
+  # 西文（拉丁字母、数字、半角符号）单独一套字体；中文与全角标点仍走 body
+  latin:
+    font: JetBrainsMono-Bold.ttf
+    size: 40
+  color: "#1A1A16"
+  line_spacing: 1.12
+
+spacing:
+  cell_padding_x: 22
+  cell_padding_y: 30
+  header_padding_y: 34
+  header_gap: 12
+  widest_column_fit: 0.42
+  column_widths: null
+
+table:
+  grid:
+    effect: handdrawn
+    header_color: "#2A2A26"
+    header_width: 3.2
+    row_color: "#8C8C84"
+    row_width: 2.5
+    column_color: "#2A2A26"
+    column_width: 2.2
+    irregularity: 1.5
+  highlight:
+    effect: brush
+    color: "#B1BAAD"
+    opacity: 0.9
+    irregularity: 3.5
+    bleed_x: 22
+    bleed_y: 8
+
+background:
+  effect: paper
+  noise: 2.0
+  texture: null
+
+render:
+  scale: 1.0
+  seed: 42
