@@ -1,9 +1,23 @@
 ---
 name: markdown-to-image
-description: 把 Markdown 表格渲染成手绘笔记风格 PNG/WebP 图片时使用。用户要求"把这张表格做成图""生成表格配图""换成手绘/极简风格""高亮某几行""导出成图片"时触发。渲染由 md2image 的 Python CLI 完成，Agent 只负责选参数与校验产物。
+description: 把 Markdown 表格渲染成手绘笔记风格 PNG/WebP 图片。用户要求"把这张表格做成图"、"把Markdown转成图片"、"把Mermaid转成图片"、"转成手绘风格图片"时使用。
+license: MIT
+metadata:
+  version: "1.1.0"
 ---
 
 # Markdown 表格转图片
+
+## 前置：`md2image` 必须已安装
+
+本技能调用外部 CLI，自身不含渲染器。开工前先确认：
+
+```bash
+md2image --list-themes
+```
+
+- 列出 `notebook`、`minimalist`、`notebook-light` → 可用。
+- 提示 command not found → **停下来告诉用户执行 `pip install markdown-to-image`**。不要自己装，也不要改用手写脚本另画一张图。
 
 ## 什么时候用
 
@@ -20,12 +34,12 @@ description: 把 Markdown 表格渲染成手绘笔记风格 PNG/WebP 图片时�
 ## 步骤
 
 1. **准备输入**：把用户内容写成临时 Markdown 文件（如 `/tmp/table.md`），只保留表格本体。
+   - 也可以不落盘，用 stdin 直接传：`md2image - -o out.png`（输入路径写 `-`）。
    - 表格必须是标准 Markdown 表格：`| 表头 |` + `|---|---|` 分隔行 + 数据行。
    - 不支持：合并单元格、多行表格头、表格内的图片/HTML、分页。
 2. **选主题**：用户没指定就用 `notebook`。
    - `notebook`：暖白纸张 + 手写字体 + 手绘分隔线（默认，适合笔记/社媒配图）。
    - `minimalist`：白底、直线、无高亮，适合正式文档。
-   - `notebook-light`：版式同 `notebook`，文字与线条为浅色；配 `--transparent` 用于深色背景。
 3. **选重点行**：只有用户明确指定（"高亮第 2 行""突出 Ollama 那行"）才传 `--highlight-rows`。
    - 编号是**数据行索引，从 0 开始，不含表头**：第一行数据 = 0。
    - 不要自己"智能推荐"重点行。
@@ -46,7 +60,7 @@ md2image /tmp/table.md -o /tmp/out.png --theme notebook --highlight-rows 0
 | 参数 | 用途 |
 |---|---|
 | `-o/--output` | 输出路径，后缀决定格式（`.png` / `.webp`） |
-| `--theme` | `notebook`（默认）、`minimalist`、`notebook-light`，或主题目录路径 |
+| `--theme` | `notebook`（默认）、`minimalist`，或主题目录路径 |
 | `--highlight-rows` | 高亮数据行，从 0 开始，逗号分隔，如 `0,3` |
 | `--width` / `--height` | 画布尺寸 |
 | `--scale 2` | 2 倍图，适合高分屏 |
@@ -54,18 +68,42 @@ md2image /tmp/table.md -o /tmp/out.png --theme notebook --highlight-rows 0
 | `--font` / `--latin-font` / `--code-font` | 分别换中文字体 / 西文字体 / 行内代码字体 |
 | `--config` | 用户覆盖配置 YAML（优先级高于主题） |
 | `--list-themes` | 列出可用主题 |
-| `--transparent` | 透明背景 PNG，适合贴到社交卡片；深色卡片需配 `--theme notebook-light` |
+| `--transparent` | 输出透明背景 PNG（不铺纸张、四周收窄留白），贴到卡片/海报上时用 |
 | `--serve` | 启动网页界面，让用户自己粘贴 Markdown 预览 |
 
-## 要做社交卡片配图时
+## 透明背景：贴到卡片或海报上
 
-用户说"贴到卡片上""要透明背景""放到海报里"时：
+用户说"贴到卡片上""要透明背景""放到海报里"时，加 `--transparent`：
 
-1. 加 `--transparent`（去掉纸张、收窄留白）。
-2. **问清楚卡片是深色还是浅色**：
-   - 浅色卡片 → 默认 `notebook` 主题即可。
-   - 深色卡片 → 必须加 `--theme notebook-light`，否则深色文字会融进背景看不见。
-3. 提醒用户把图贴上去后检查对比度，必要时用 `--config` 调 `typography.color`。
+```bash
+md2image table.md -o table.png --transparent
+```
+
+它不铺纸张、四周只留少量留白，输出的 PNG 背景全透明，可以直接叠到别的版面上。
+
+**必须根据底色选主题，否则文字会消失。** 这一点实测踩过：
+
+| 卡片底色 | 该用 | 用错的后果 |
+|---|---|---|
+| **浅色**（奶油、米白、白） | 默认 `notebook`（深色字） | — |
+| **深色**（黑、深蓝） | `--theme notebook-light`（浅色字） | 深色字融进深色背景，几乎不可读 |
+
+> 上游文档曾写成"深色卡片 → `notebook-light`"，方向是对的，但**默认主题在浅色卡片上是正确的**——不要不加判断就套 `notebook-light`。我实测把 `notebook-light` 放到奶油色卡片上，整张表几乎看不见。
+
+贴上去之后建议看一眼实际效果，必要时用 `--config` 调 `typography.color`。
+
+## 已经验证过的行为
+
+以下是实测结论，可以直接依赖：
+
+| 行为 | 说明 |
+|---|---|
+| 长文本自动换行 | 单元格内超长文字会折行，不会溢出边界 |
+| `--seed` 可复现 | 同 seed 输出字节一致；换 seed 只改手绘笔触，不改布局 |
+| 固定宽度 | `--width` 只改画布宽，表格按比例重新分配列宽 |
+| 宽表格 | 8 列仍能正常渲染，但字号会明显变小——超过 6 列时提醒用户可能不适合做成图 |
+| 退出码可靠 | 0 成功 / 1 输入或渲染错误 / 2 参数错误。**用它判断成败，不要靠猜 stderr 文本** |
+| 透明背景 | `--transparent` 输出 RGBA，角落像素 alpha=0，可直接叠到其他版面 |
 
 ## 交互式预览
 
@@ -79,7 +117,6 @@ md2image /tmp/table.md -o /tmp/out.png --theme notebook --highlight-rows 0
 | `输入里没有找到 Markdown 表格` | 检查分隔行；必要时引导用户确认表格格式 |
 | `--highlight-rows 超出了数据行范围` | 按提示的有效范围改正，别猜 |
 | `画布太窄` | 提高 `--width` 或减少列数 |
-| `缺少字体文件` | 字体随包分发，缺失说明安装不完整：重新 `pip install markdown-to-image`，或从仓库 `fonts/` 复制字体 |
-| 命令找不到 `md2image` | 提示 `pip install markdown-to-image`，包名与命令名不同 |
+| `缺少字体文件` | 默认字体随包自带，出现这个错说明用了 `--font` 指定的路径不存在。改成有效路径或去掉 `--font` |
 | 用户嫌英文字体不好看 | 改主题的 `typography.latin.font`，不要改源码 |
 | `找不到主题` | 用 `--list-themes` 里的名字 |
