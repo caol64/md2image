@@ -4,15 +4,13 @@
 [![Python](https://img.shields.io/pypi/pyversions/markdown-to-image.svg)](https://pypi.org/project/markdown-to-image/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/caol64/md2image/blob/main/LICENSE)
 
-把 Markdown 表格渲染成手绘笔记风格图片的纯 Python 工具。
+把 Markdown 表格直接变成适合公众号文章和小红书卡片的配图。
 
-`md2image` 根据表格内容计算列宽、换行和画布尺寸，将表格渲染为 PNG 或 WebP，适合插入文章、笔记和社交卡片。它使用 Pillow 绘图，不依赖浏览器或前端运行时。
+`md2image` 会按表格内容自动排版并生成 PNG 或 WebP，提供手绘笔记主题、透明背景和自定义主题。可通过命令行、Python API 或本地网页使用；渲染由 Pillow 完成，不依赖浏览器或前端运行时。
 
 PyPI 包名是 `markdown-to-image`，命令行命令和 Python 导入名都是 `md2image`。
 
-| 公众号文章 | 小红书卡片 |
-| :---: | :---: |
-| <img src="docs/images/2.jpg" width="300" alt="公众号文章中的表格配图示例"> | <img src="docs/images/p05.png" width="340" alt="小红书卡片中的表格配图示例"> |
+![md2image 将同一段 Markdown 表格生成公众号文章配图和小红书卡片](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/hero.webp)
 
 - 暖白纸张、手写字体、手绘分隔线与笔刷高亮
 - 中文与全角标点用手写体，西文与数字用等宽粗体；中英混排自动换行
@@ -73,7 +71,7 @@ cat table.md | md2image - -o out.webp
 
 | notebook（默认） | minimalist | notebook-light |
 | :---: | :---: | :---: |
-| ![notebook 暖白纸张手绘主题](docs/images/theme-notebook.png) | ![minimalist 白底直线主题](docs/images/theme-minimalist.png) | ![notebook-light 浅色文字主题](docs/images/theme-notebook-light.png) |
+| ![notebook 暖白纸张手绘主题](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/theme-notebook.png) | ![minimalist 白底直线主题](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/theme-minimalist.png) | ![notebook-light 浅色文字主题](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/theme-notebook-light.png) |
 | 暖白纸张、手绘线条、笔刷高亮 | 白底、直线分隔、无高亮 | notebook 版式，浅色文字；配透明输出用于深色背景 |
 
 自定义主题只需写一个 `theme.yaml`，其余字段回落到默认值：
@@ -117,7 +115,7 @@ md2image table.md -o table.png --transparent --theme notebook-light
 
 命令行适合批量处理；只想临时转换或先预览效果时，可以直接在浏览器粘贴表格，不必另存 Markdown 文件或记住参数。界面由本机启动的服务提供，输入和渲染都在本地完成。
 
-![md2image 网页界面：粘贴 Markdown 表格并预览生成图片](docs/images/1.jpg)
+![md2image 网页界面：粘贴 Markdown 表格并预览生成图片](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/1.jpg)
 
 ```bash
 md2image --serve            # http://127.0.0.1:8765
