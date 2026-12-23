@@ -130,3 +130,20 @@ def test_long_unbreakable_word_gets_minimum_column_width():
     widths = compute_column_widths(table, _measurer(56), 1240, LayoutSettings(padding_x=22, padding_y=30))
 
     assert widths[1] > widths[0]
+
+
+def test_short_column_is_not_padded_with_surplus_from_long_column():
+    """长内容集中在右列时，拿满宽度的是右列，左列只保留自己需要的宽度。"""
+    source = (
+        "| 项目 | 要求 |\n"
+        "| --- | --- |\n"
+        "| 硬件 | Apple Silicon Mac（M1 到 M5 都行），Intel Mac 跑不了 |\n"
+        "| 系统 | 较新的 macOS（需要 Metal 4 运行时；M1–M4 芯片会自动走 Metal 3.2 的计算路径） |\n"
+    )
+    _, layout = _layout(source)
+
+    assert layout.column_widths[0] < 300
+    assert layout.column_widths[1] > 900
+    # 左列内容不需要折行
+    for row in layout.rows:
+        assert len([line for line in row.cells[0].lines if line]) == 1

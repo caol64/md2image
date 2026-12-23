@@ -123,10 +123,11 @@ def compute_column_widths(
     available: int,
     settings: LayoutSettings,
 ) -> list[int]:
-    """列宽（含内边距）。同比例表的列宽比例由最宽的一列标定。
+    """列宽（含内边距）。
 
-    参考图里每列都留有足够多的空白再折行，所以这里按"内容比例"分配整张表宽，
-    而不是先满足每列的自然宽度；内容再长则由折行消化，硬切只作为最后的兜底。
+    列宽跟着内容比例走，但一列不会超过它"不折行就能放下"的自然宽度：
+    放不下的那部分宽度让给还需要空间的列，而不是硬塞给内容很短的列，
+    否则短列会出现大片空白、长列反而挤着折行。
     """
     if table.column_count == 0:
         raise LayoutError("表格没有任何列")
@@ -150,41 +151,86 @@ def compute_column_widths(
 
     natural = _natural_widths(table, measurer)
     minimums = _minimum_widths(table, measurer)
-    widest = max(natural)
-    widest_column = natural.index(widest)
-
-    # 内容比例直接归一化会让"句子里带个长词"的列抢走大半宽度，
-    # 开平方把差距压一档，宽度仍然跟着内容走。这个指数是拿参考图校准出来的。
     shaped = [value**WIDTH_RATIO_EXPONENT for value in natural]
-    total_shaped = sum(shaped)
-    content = [usable * value / total_shaped for value in shaped]
 
-    # 最宽一列按 widest_column_fit 封顶，省下的宽度还给其他列
-    cap = usable * settings.widest_column_fit
-    if content[widest_column] > cap:
-        surplus = content[widest_column] - cap
-        content[widest_column] = cap
-        others = [index for index in range(table.column_count) if index != widest_column]
-        pool = sum(content[index] for index in others)
-        for index in others:
-            content[index] += surplus * content[index] / pool
-
-    # 低于"最长不可断 token"的列会被硬切，先抬到最小宽度，再从有富余的列里扣
-    for index, minimum in enumerate(minimums):
-        if content[index] >= minimum:
-            continue
-        deficit = minimum - content[index]
-        content[index] = minimum
-        donors = [
-            other for other in range(table.column_count) if other != index and content[other] - minimums[other] > 0
-        ]
-        donor_pool = sum(content[other] - minimums[other] for other in donors)
-        if donor_pool <= 0:
-            continue
-        for other in donors:
-            content[other] -= deficit * (content[other] - minimums[other]) / donor_pool
+    if sum(natural) <= usable:
+        # 内容都放得下：按内容比例放大铺满整张表
+        total_shaped = sum(shaped)
+        content = [usable * value / total_shaped for value in shaped]
+    else:
+        # 放不下：先按内容比例分配，再让每列落在 [最小宽度, 自然宽度] 内；
+        # 被截掉的宽度按剩余空间转给还需要空间的列。
+        content = _allocate_shrunk_widths(shaped, minimums, natural, usable)
+        content = _apply_widest_column_cap(content, natural, usable, settings.widest_column_fit)
 
     return _fit_content_widths(content, available, pad)
+
+
+def _allocate_shrunk_widths(
+    weights: list[float],
+    minimums: list[float],
+    natural: list[float],
+    available: float,
+) -> list[float]:
+    """把总宽按权重分给各列，同时保证每列不小于最小宽度、不超过自然宽度。"""
+    count = len(weights)
+    content = [0.0] * count
+    active = list(range(count))
+    remaining = float(available)
+
+    while active:
+        weight_sum = sum(weights[index] for index in active)
+        if weight_sum <= 0:
+            break
+        pinned: tuple[int, float] | None = None
+        for index in active:
+            share = remaining * weights[index] / weight_sum
+            if share <= minimums[index]:
+                pinned = (index, minimums[index])
+                break
+            if share >= natural[index]:
+                pinned = (index, natural[index])
+                break
+        if pinned is None:
+            for index in active:
+                content[index] = remaining * weights[index] / weight_sum
+            break
+        index, value = pinned
+        content[index] = value
+        remaining -= value
+        active.remove(index)
+
+    return content
+
+
+def _apply_widest_column_cap(
+    content: list[float],
+    natural: list[float],
+    usable: float,
+    widest_column_fit: float,
+) -> list[float]:
+    """最宽列最多占可用宽度的 widest_column_fit，多出的宽度先给没到自然宽度的列。
+
+    如果其他列已经到自然宽度、吃不下这部分宽度，剩下的仍留在最宽列，
+    否则又会出现"短列被撑出大片空白"的问题。
+    """
+    widest_column = natural.index(max(natural))
+    cap = usable * widest_column_fit
+    if content[widest_column] <= cap:
+        return content
+
+    surplus = content[widest_column] - cap
+    content[widest_column] = cap
+    others = [index for index in range(len(content)) if index != widest_column]
+    rooms = [max(0.0, natural[index] - content[index]) for index in others]
+    total_room = sum(rooms)
+    if total_room > 0:
+        give = min(surplus, total_room)
+        for index, room in zip(others, rooms, strict=True):
+            content[index] += give * room / total_room
+        surplus -= give
+    content[widest_column] += surplus
+    return content
 
 
 def _fit_content_widths(content: list[float], available: int, pad: int) -> list[int]:
