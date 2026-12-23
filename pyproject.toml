@@ -1,7 +1,7 @@
 [project]
 name = "markdown-to-image"
 version = "0.1.1"
-description = "把 Markdown 表格渲染成手绘笔记风格图片（纯 Python + Pillow，无浏览器）"
+description = "把 Markdown 表格渲染成手绘笔记风格图片的纯 Python 工具"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"

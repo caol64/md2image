@@ -1,14 +1,16 @@
+<div align="center">
+    <img alt = "logo" src="docs/images/logo-full.svg" width="128" />
+</div>
+
 # markdown-to-image
 
 [![PyPI](https://img.shields.io/pypi/v/markdown-to-image.svg)](https://pypi.org/project/markdown-to-image/)
 [![Python](https://img.shields.io/pypi/pyversions/markdown-to-image.svg)](https://pypi.org/project/markdown-to-image/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/caol64/md2image/blob/main/LICENSE)
 
-把 Markdown 表格直接变成适合公众号文章和小红书卡片的配图。
+[墨绘](https://yuzhi.tech/md2image)，把 Markdown 表格直接变成适合公众号文章和小红书卡片的配图。
 
 `md2image` 会按表格内容自动排版并生成 PNG 或 WebP，提供手绘笔记主题、透明背景和自定义主题。可通过命令行、Python API 或本地网页使用；渲染由 Pillow 完成，不依赖浏览器或前端运行时。
-
-PyPI 包名是 `markdown-to-image`，命令行命令和 Python 导入名都是 `md2image`。
 
 ![md2image 将同一段 Markdown 表格生成公众号文章配图和小红书卡片](https://raw.githubusercontent.com/caol64/md2image/main/docs/images/hero.webp)
 
@@ -20,6 +22,10 @@ PyPI 包名是 `markdown-to-image`，命令行命令和 Python 导入名都是 `
 - 内置命令行、网页界面与 Python API
 
 ## 安装
+
+> [!NOTE]
+> 
+> PyPI 包名是 `markdown-to-image`，命令行命令和 Python 导入名都是 `md2image`。
 
 ```bash
 pip install markdown-to-image
@@ -196,6 +202,12 @@ UPDATE_BASELINES=1 uv run pytest tests/test_visual_regression.py
 ```
 
 问题报告与功能建议请提交到 [GitHub Issues](https://github.com/caol64/md2image/issues)。
+
+## 赞助
+
+如果你觉得本项目对你有帮助，可以给我家猫咪买点罐头 ❤️
+
+[https://yuzhi.tech/sponsor](https://yuzhi.tech/sponsor)
 
 ## 许可
 
